@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 import Box from '@mui/material/Box';
 
 /** Thin layout shell — a centered phone-width column. Each page renders its own chrome

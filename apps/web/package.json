@@ -16,7 +16,7 @@
     "@danbro96/lupira-http": "0.3.0",
     "@danbro96/lupira-tokens-core": "0.3.0",
     "@danbro96/lupira-web-mui": "0.3.0",
-    "@danbro96/lupira-web-session": "0.2.0",
+    "@danbro96/lupira-web-session": "0.2.1",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -32,12 +32,12 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.85.0",
-    "react-router-dom": "^7.1.0"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",
     "@danbro96/lupira-config-eslint": "0.4.1",
-    "@rolldown/plugin-babel": "0.3.1",
+    "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "^26.6.2",
     "@types/react": "^19.0.0",

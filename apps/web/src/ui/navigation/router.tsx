@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router';
 import App from '../../App';
 import { RequireAuth } from '@danbro96/lupira-web-session/RequireAuth';
 import { Centered } from '@danbro96/lupira-web-mui/Centered';
