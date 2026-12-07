@@ -2,7 +2,7 @@
 
 Both clients for [LupiraTasksApi](../LupiraTasksApi) in one npm-workspaces monorepo: the Expo/RN
 Android app (`apps/mobile`) and the web client, delivered as a **BFF (Backend-For-Frontend)** — a
-single .NET 10 image that serves a Vite + React 19 SPA and proxies its API calls. **Mobile-app-first:**
+single .NET 11 image that serves a Vite + React 19 SPA and proxies its API calls. **Mobile-app-first:**
 the web client mirrors the app's design, screen flow, and layered structure. Unlike the offline-first
 app, it is **online-only** — the server is the single source of truth.
 
@@ -28,7 +28,7 @@ own origin, so there is no CORS.
 ## Layout
 
 ```
-src/LupiraTasksBff/        # .NET 10 BFF — Authentik OIDC + cookie session, YARP proxy to LupiraTasksApi
+src/LupiraTasksBff/        # .NET 11 BFF — Authentik OIDC + cookie session, YARP proxy to LupiraTasksApi
 apps/web/                  # Vite + React 19 SPA (layered domain → data → state → ui)
 apps/mobile/               # Expo/RN Android app — offline-first (SQLite mirror + outbox)
 packages/domain/           # @lupira/tasks-domain — pure logic shared by both clients
