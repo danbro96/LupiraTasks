@@ -26,7 +26,8 @@ import { useMyRole, canEditWithRole } from '../hooks/useMyRole';
 import { childrenOf, nextChildSortOrder, descendantIds } from '@lupira/tasks-domain/itemTree';
 import { priorityLabel } from '@lupira/tasks-domain/itemFormat';
 import { oneLine } from '@lupira/tasks-domain/text';
-import { dueAtTime, dueDateOf, dueInDays, dueNextWeekend, dueOnDate, formatDue, NO_DUE, withDay, type Due } from '@lupira/tasks-domain/dueDate';
+import { dueAtTime, dueDayOf, dueInDays, dueInstantOf, dueNextWeekend, dueOnDay, formatDue, NO_DUE, withDay, type Due } from '@lupira/tasks-domain/dueDate';
+import { dateOfInstant, dayOf, instantOfDate } from '@danbro96/lupira-domain-core/temporal';
 import { radii, spacing, useColors, type Palette } from '../theme';
 import { run } from '../run';
 import { ICONS } from '../icons';
@@ -173,7 +174,7 @@ export function TaskDetailScreen() {
   }
 
   const setDue = (next: Due) => run(() => commands.setDue(listId, itemId, next), "Couldn't set due date");
-  const dueDay = dueDateOf(item);
+  const dueDay = dueDayOf(item);
 
   const setAssignee = (member: { principalId: string; email: string } | null) =>
     run(() => commands.assignItem(listId, itemId, member), "Couldn't assign task");
@@ -202,11 +203,14 @@ export function TaskDetailScreen() {
     nav.goBack();
   }
 
-  const pick = (mode: PickerMode, d: Date) =>
-    setDue(mode === 'date' ? withDay(item, d) : dueAtTime(dueDay ?? d, d.getHours(), d.getMinutes()));
+  const pick = (mode: PickerMode, d: Date) => {
+    const day = dayOf(instantOfDate(d));
+    setDue(mode === 'date' ? withDay(item, day) : dueAtTime(dueDay ?? day, d.getHours(), d.getMinutes()));
+  };
 
   function openPicker(mode: PickerMode) {
-    const value = (mode === 'date' || item?.dueAt ? dueDay : null) ?? new Date();
+    const start = mode === 'date' || item?.dueAt ? dueInstantOf(item) : null;
+    const value = start ? dateOfInstant(start) : new Date();
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
         value,
@@ -224,7 +228,7 @@ export function TaskDetailScreen() {
     ...DUE_QUICK.map(q => ({ label: q.label, onPress: () => setDue(q.due()) })),
     { label: 'Pick a date…', onPress: () => openPicker('date') },
     ...(dueDay ? [{ label: item.dueAt ? 'Change time…' : 'Add time…', onPress: () => openPicker('time') }] : []),
-    ...(dueDay && item.dueAt ? [{ label: 'Remove time', onPress: () => setDue(dueOnDate(dueDay)) }] : []),
+    ...(dueDay && item.dueAt ? [{ label: 'Remove time', onPress: () => setDue(dueOnDay(dueDay)) }] : []),
     ...(item.dueOn || item.dueAt ? [{ label: 'Clear due date', destructive: true, onPress: () => setDue(NO_DUE) }] : []),
   ];
 

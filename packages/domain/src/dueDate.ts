@@ -1,7 +1,8 @@
-// A due is a whole local day (`dueOn`, `yyyy-mm-dd`) or an instant (`dueAt`, ISO); at most one is set.
+import { dayOf, fmtDay, fmtInstant, parseDay, today } from '@danbro96/lupira-domain-core/temporal';
 
-const DAY_MS = 86_400_000;
-const DATE_ONLY = /^([12]\d{3})-(\d{2})-(\d{2})$/;
+// A due is a whole local day (`dueOn`, `yyyy-mm-dd`) or an instant (`dueAt`, ISO); at most one is set.
+// Days and instants parse to Temporal here; the wire and the mirror keep the strings.
+
 const TIME = /^(\d{1,2}):(\d{2})/;
 
 export interface Due {
@@ -15,117 +16,121 @@ export interface DueFields {
   dueAt?: string | null;
 }
 
+/** "Now" and the zone days are read in; both default to the device's. Tests pass fixed values. */
+export interface Clock {
+  now?: Temporal.Instant;
+  zone?: string;
+}
+
 export const NO_DUE: Due = { dueOn: null, dueAt: null };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-/** Local midnight of a `yyyy-mm-dd` day; null unless it names a real calendar day. */
-function dayOf(dueOn: string): Date | null {
-  const m = DATE_ONLY.exec(dueOn);
-  if (!m) return null;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
-  const day = new Date(y, mo, d);
-  return day.getFullYear() === y && day.getMonth() === mo && day.getDate() === d ? day : null;
+// Lenient on purpose: imported text may be any date `Date` reads, not only ISO.
+function instantOf(dueAt: string): Temporal.Instant | null {
+  const ms = Date.parse(dueAt);
+  return Number.isNaN(ms) ? null : Temporal.Instant.fromEpochMilliseconds(ms);
 }
 
-function instantOf(dueAt: string): Date | null {
-  const at = new Date(dueAt);
-  return Number.isNaN(at.getTime()) ? null : at;
-}
+// Years outside 1000–2999 are a year still being typed, not a due.
+const readDay = (text: string): Temporal.PlainDate | null => (/^[12]/.test(text) ? parseDay(text) : null);
 
-/** Whole-day due on a calendar date (web date input / native picker). */
-export function dueOnDate(date: Date): Due {
-  return { dueOn: localDay(date), dueAt: null };
+const isoInstant = (at: Temporal.Instant) => at.toString({ fractionalSecondDigits: 3 });
+
+/** Whole-day due on a calendar day. */
+export function dueOnDay(day: Temporal.PlainDate): Due {
+  return { dueOn: day.toString(), dueAt: null };
 }
 
 /** Whole-day due `days` from today (0 = today, 1 = tomorrow, …). */
-export function dueInDays(days: number): Due {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return dueOnDate(d);
+export function dueInDays(days: number, { now, zone }: Clock = {}): Due {
+  return dueOnDay(today(zone, now).add({ days }));
 }
 
 /** Whole-day due on the next upcoming Saturday. */
-export function dueNextWeekend(): Due {
-  const d = new Date();
-  const daysUntilSat = (6 - d.getDay() + 7) % 7 || 7; // always 1..7 ahead
-  d.setDate(d.getDate() + daysUntilSat);
-  return dueOnDate(d);
+export function dueNextWeekend({ now, zone }: Clock = {}): Due {
+  const day = today(zone, now);
+  return dueOnDay(day.add({ days: (6 - day.dayOfWeek + 7) % 7 || 7 })); // always 1..7 ahead
 }
 
-/** Timed due at local `hours:minutes` on `date`'s calendar day. */
-export function dueAtTime(date: Date, hours: number, minutes: number): Due {
-  const d = new Date(date);
-  d.setHours(hours, minutes, 0, 0);
-  return { dueOn: null, dueAt: d.toISOString() };
+/** Timed due at `hours:minutes` on `day`, in `zone`. */
+export function dueAtTime(day: Temporal.PlainDate, hours: number, minutes: number, zone?: string): Due {
+  const at = day.toZonedDateTime({ timeZone: zone ?? Temporal.Now.timeZoneId(), plainTime: { hour: hours, minute: minutes } });
+  return { dueOn: null, dueAt: isoInstant(at.toInstant()) };
 }
 
-/** The due as a local Date: midnight of a whole-day due, the instant of a timed one. Null when there's none. */
-export function dueDateOf(due: DueFields | null | undefined): Date | null {
-  if (due?.dueOn) return dayOf(due.dueOn);
-  if (due?.dueAt) return instantOf(due.dueAt);
-  return null;
-}
-
-/** The due moved to `date`'s day, keeping a timed due's time of day. */
-export function withDay(due: DueFields | null | undefined, date: Date): Due {
+/** The calendar day a due falls on: its own day, or the day a timed due's instant lands on. Null when there's none. */
+export function dueDayOf(due: DueFields | null | undefined, zone?: string): Temporal.PlainDate | null {
+  if (due?.dueOn) return readDay(due.dueOn);
   const at = due?.dueAt ? instantOf(due.dueAt) : null;
-  return at ? dueAtTime(date, at.getHours(), at.getMinutes()) : dueOnDate(date);
+  return at ? dayOf(at, zone) : null;
+}
+
+/** The due as an instant: the start of a whole-day due's day, the instant of a timed one. Null when there's none. */
+export function dueInstantOf(due: DueFields | null | undefined, zone?: string): Temporal.Instant | null {
+  if (due?.dueOn) {
+    const day = readDay(due.dueOn);
+    return day ? day.toZonedDateTime(zone ?? Temporal.Now.timeZoneId()).toInstant() : null;
+  }
+  return due?.dueAt ? instantOf(due.dueAt) : null;
+}
+
+/** The due moved to `day`, keeping a timed due's time of day. */
+export function withDay(due: DueFields | null | undefined, day: Temporal.PlainDate, zone?: string): Due {
+  const at = due?.dueAt ? instantOf(due.dueAt) : null;
+  if (!at) return dueOnDay(day);
+  const time = at.toZonedDateTimeISO(zone ?? Temporal.Now.timeZoneId());
+  return dueAtTime(day, time.hour, time.minute, zone);
 }
 
 /** A due from `<input type="date">` and `<input type="time">` values: no date is no due, no time a whole day.
  *  Null while the date is unreadable, as when a year is still being typed. */
-export function dueFromInputs(date: string, time: string): Due | null {
+export function dueFromInputs(date: string, time: string, zone?: string): Due | null {
   if (!date) return NO_DUE;
-  const day = dayOf(date);
+  const day = readDay(date);
   if (!day) return null;
   const t = TIME.exec(time);
-  return t ? dueAtTime(day, Number(t[1]), Number(t[2])) : dueOnDate(day);
+  return t ? dueAtTime(day, Number(t[1]), Number(t[2]), zone) : dueOnDay(day);
 }
 
 /** A `yyyy-mm-dd` text as a whole-day due, any other parseable date as a timed one; null when unreadable. */
 export function dueFromText(text: string): Due | null {
-  if (DATE_ONLY.test(text)) return dayOf(text) ? { dueOn: text, dueAt: null } : null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return readDay(text) ? { dueOn: text, dueAt: null } : null;
   const at = instantOf(text);
-  return at ? { dueOn: null, dueAt: at.toISOString() } : null;
+  return at ? { dueOn: null, dueAt: isoInstant(at) } : null;
 }
 
-function dayLabel(d: Date): string {
-  const startToday = new Date();
-  startToday.setHours(0, 0, 0, 0);
-  const day = new Date(d);
-  day.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((day.getTime() - startToday.getTime()) / DAY_MS);
+function dayLabel(day: Temporal.PlainDate, now: Temporal.PlainDate): string {
+  const diffDays = day.since(now, { largestUnit: 'days' }).days;
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Tomorrow';
   if (diffDays === -1) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return fmtDay(day, { month: 'short', day: 'numeric' });
 }
 
 /** Human label for a due (with its time when timed), plus whether it's past: a whole-day due once its day has
  *  ended, a timed one once its instant has. Null when there's no due. */
-export function formatDue(due: DueFields | null | undefined): { label: string; overdue: boolean } | null {
+export function formatDue(due: DueFields | null | undefined, { now = Temporal.Now.instant(), zone }: Clock = {}): { label: string; overdue: boolean } | null {
+  const todayDay = today(zone, now);
   if (due?.dueOn) {
-    const day = dayOf(due.dueOn);
-    if (!day) return null;
-    return { label: dayLabel(day), overdue: due.dueOn < localDay(new Date()) };
+    const day = readDay(due.dueOn);
+    return day ? { label: dayLabel(day, todayDay), overdue: Temporal.PlainDate.compare(day, todayDay) < 0 } : null;
   }
   const at = due?.dueAt ? instantOf(due.dueAt) : null;
   if (!at) return null;
-  const time = at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return { label: `${dayLabel(at)} ${time}`, overdue: at.getTime() < Date.now() };
+  const time = fmtInstant(at, zone, { hour: '2-digit', minute: '2-digit' });
+  return { label: `${dayLabel(dayOf(at, zone), todayDay)} ${time}`, overdue: Temporal.Instant.compare(at, now) < 0 };
 }
 
 /** `<input type="date">` value (local `yyyy-mm-dd`) for a due; empty when there's none. */
-export function toDateInputValue(due: DueFields | null | undefined): string {
-  const d = dueDateOf(due);
-  return d ? localDay(d) : '';
+export function toDateInputValue(due: DueFields | null | undefined, zone?: string): string {
+  return dueDayOf(due, zone)?.toString() ?? '';
 }
 
 /** `<input type="time">` value (local `HH:mm`) for a timed due; empty for a whole-day due or none. */
-export function toTimeInputValue(due: DueFields | null | undefined): string {
+export function toTimeInputValue(due: DueFields | null | undefined, zone?: string): string {
   const at = due?.dueAt ? instantOf(due.dueAt) : null;
-  return at ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : '';
+  if (!at) return '';
+  const time = at.toZonedDateTimeISO(zone ?? Temporal.Now.timeZoneId());
+  return `${pad(time.hour)}:${pad(time.minute)}`;
 }

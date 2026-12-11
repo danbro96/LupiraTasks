@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@danbro96/lupira-config-orval": "0.1.0",
-    "@danbro96/lupira-config-ts": "0.1.0",
+    "@danbro96/lupira-config-ts": "0.2.0",
     "@types/node": "^26.6.2",
     "orval": "8.52.0"
   },
