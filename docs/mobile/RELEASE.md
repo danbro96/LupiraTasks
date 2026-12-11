@@ -33,6 +33,8 @@ changes and old builds correctly **won't** receive the update — that's your si
 | `preview` | APK, internal distribution | `preview` | **pre-flight smoke test** — install directly, no Play |
 | `production` | AAB, `autoIncrement` | `production` | the build uploaded to Play |
 
+`preview` and `production` build ARM only (`arm64-v8a`, `armeabi-v7a`) via `ORG_GRADLE_PROJECT_reactNativeArchitectures` in `eas.json`, which is outside the fingerprint; `development` keeps x86 for emulators.
+
 `cli.appVersionSource = "remote"` → EAS owns the Android `versionCode` and bumps it each
 `production` build. The **versionName** is `expo.version` in `app.json` — the only version in the
 repo (`package.json` stays `0.0.0`). Bump it manually for user-facing releases, e.g. `1.0.0` → `1.1.0`.
@@ -91,7 +93,7 @@ below if the installed build predates this setup).
    ```
    eas update --branch production --message "Short changelog"
    ```
-   or run the **mobile-ota** workflow (Actions → Run workflow): typecheck + tests, `expo export --source-maps`, `eas update`, then the bundle's source maps go to Sentry (needs a `SENTRY_AUTH_TOKEN` repo secret).
+   or run the **mobile-ota** workflow (Actions → Run workflow): typecheck + tests, `expo export --source-maps`, `eas update`, then the bundle's source maps go to Sentry (needs a `SENTRY_AUTH_TOKEN` repo secret). It refuses to publish when no finished build of the matching profile has the tree's fingerprint.
 3. Running apps reload into it immediately: `useAutoUpdate` checks on launch and on foreground (max once per 5 min), downloads, then calls `reloadAsync()`.
 
 Channel ↔ branch: the `production` **channel** (set on the build) maps to the `production`
