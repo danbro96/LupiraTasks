@@ -16,12 +16,14 @@
       "environment": "preview",
       "distribution": "internal",
       "channel": "preview",
+      "env": { "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,armeabi-v7a" },
       "node": "26.13.1",
       "android": { "buildType": "apk" }
     },
     "production": {
       "environment": "production",
       "channel": "production",
+      "env": { "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,armeabi-v7a" },
       "node": "26.13.1",
       "android": { "buildType": "app-bundle" },
       "autoIncrement": true
