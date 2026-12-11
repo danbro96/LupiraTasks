@@ -19,7 +19,7 @@ import type {
   GuestSessionInfo
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];

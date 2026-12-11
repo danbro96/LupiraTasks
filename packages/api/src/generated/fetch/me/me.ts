@@ -8,7 +8,7 @@ import type {
   MeResponse
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 export const getGetMeUrl = () => {
 

@@ -24,7 +24,7 @@ import type {
   ProblemDetails
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -77,7 +77,7 @@ export const getMe = async ( options?: Parameters<typeof apiRequest>[1]): Promis
 
 export const getGetMeQueryKey = () => {
     return [
-    `/api/me`
+    'api','me'
     ] as const;
     }
 

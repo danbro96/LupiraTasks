@@ -29,6 +29,7 @@ import Typography from '@mui/material/Typography';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import { useLists } from '../../state/useLists';
+import { newId } from '@lupira/tasks-domain/ids';
 import { useMe } from '../../state/useMe';
 import { logout } from '@danbro96/lupira-web-session/session';
 import { ApiError } from '@danbro96/lupira-http/apiError';
@@ -145,7 +146,7 @@ export function ListsScreen() {
           failed={create.isError}
           onCancel={() => setCreating(false)}
           onCreate={(name, kind, color) =>
-            create.mutate({ name, kind, color }, {
+            create.mutate({ data: { id: newId(), name, kind, color } }, {
               onSuccess: list => {
                 Promise.resolve(navigate(`/lists/${list.id}`)).catch(reportError);
               },

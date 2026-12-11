@@ -1,63 +1,39 @@
-import { defineConfig } from 'orval';
+import { defineConfig, type InputFiltersOptions } from 'orval';
+import { fetchClient, queryClient, resourceInvalidation } from '@danbro96/lupira-config-orval';
 
 // One document — the BFF's own — in three flavours. The split is per call site, not per app:
 // `query` is the member surface, `shared` the account-less share-link surface (its own target only
 // because orval filters by tag), and `fetch` is for callers that own their caching and query keys —
 // the app's sync engine and its own query roots.
 //
-// Models are generated once, by the query target, and the others point at the same directory so
-// there is a single set of types. `clean` is off: it would let whichever target runs last delete the
-// others' output.
-
+// Models are generated once and shared by all three, so `clean` stays off. A mutation refreshes its
+// own list tree (`/api/lists`); redeeming a share link adds a list.
 const input = '../../openapi/LupiraTasksBff.json';
 const schemas = './src/generated/models';
+const exceptShared: InputFiltersOptions = { mode: 'exclude', tags: ['Shared'] };
 
 export default defineConfig({
-  query: {
-    input: { target: input, filters: { mode: 'exclude', tags: ['Shared'] } },
-    output: {
-      target: './src/generated/query/client.ts',
-      schemas,
-      client: 'react-query',
-      httpClient: 'fetch',
-      mode: 'tags-split',
-      clean: false,
-      override: {
-        mutator: { path: './src/transport.ts', name: 'apiRequest' },
-        query: { signal: true },
-        // Resolve to the body, not a {data,status,headers} wrapper.
-        fetch: { includeHttpResponseReturnType: false },
-      },
-    },
-  },
-  shared: {
-    input: { target: input, filters: { tags: ['Shared'] } },
-    output: {
-      target: './src/generated/shared/client.ts',
-      schemas,
-      client: 'react-query',
-      httpClient: 'fetch',
-      mode: 'tags-split',
-      clean: false,
-      override: {
-        mutator: { path: './src/transport.ts', name: 'apiRequest' },
-        query: { signal: true },
-        fetch: { includeHttpResponseReturnType: false },
-      },
-    },
-  },
-  fetch: {
-    input: { target: input, filters: { mode: 'exclude', tags: ['Shared'] } },
-    output: {
-      target: './src/generated/fetch/client.ts',
-      schemas,
-      client: 'fetch',
-      mode: 'tags-split',
-      clean: false,
-      override: {
-        mutator: { path: './src/transport.ts', name: 'apiRequest' },
-        fetch: { includeHttpResponseReturnType: false },
-      },
-    },
-  },
+  query: queryClient({
+    input,
+    filters: exceptShared,
+    target: './src/generated/query/client.ts',
+    schemas,
+    clean: false,
+    query: { mutationInvalidates: resourceInvalidation([{ onMutations: ['redeemShare'], invalidates: ['listLists'] }], 2) },
+  }),
+  shared: queryClient({
+    input,
+    filters: { tags: ['Shared'] },
+    target: './src/generated/shared/client.ts',
+    schemas,
+    clean: false,
+    query: { mutationInvalidates: resourceInvalidation([], 2) },
+  }),
+  fetch: fetchClient({
+    input,
+    filters: exceptShared,
+    target: './src/generated/fetch/client.ts',
+    schemas,
+    clean: false,
+  }),
 });

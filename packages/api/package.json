@@ -12,9 +12,10 @@
     "spec": "dotnet build ../../src/LupiraTasksBff/LupiraTasksBff.csproj -v q --nologo"
   },
   "devDependencies": {
+    "@danbro96/lupira-config-orval": "0.1.0",
     "@danbro96/lupira-config-ts": "0.1.0",
     "@types/node": "^26.6.2",
-    "orval": "^8.23.0"
+    "orval": "8.52.0"
   },
   "exports": {
     "./models": "./src/generated/models/index.ts",
@@ -31,6 +32,6 @@
     }
   },
   "dependencies": {
-    "@danbro96/lupira-http": "0.3.0"
+    "@danbro96/lupira-http": "0.3.1"
   }
 }

@@ -5,14 +5,17 @@
  * OpenAPI spec version: v1
  */
 import {
+  matchQuery,
   useMutation,
-  useQuery
+  useQuery,
+  useQueryClient
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
   MutationFunction,
+  MutationFunctionContext,
   QueryClient,
   QueryFunction,
   QueryKey,
@@ -31,7 +34,11 @@ import type {
   ShareDto
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import {
+  getListListsQueryKey
+} from '../lists/lists';
+
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -104,7 +111,7 @@ export const createShare = async (listId: string,
 export const getCreateShareMutationKey = () => ['createShare'] as const;
 
 export const getCreateShareMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShare>>, TError,CreateShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShare>>, TError,CreateShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createShare>>, TError,CreateShareMutationVariables, TContext> => {
 
 const mutationKey = getCreateShareMutationKey();
@@ -123,12 +130,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  createShare(listId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof createShare>>, variables: CreateShareMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type CreateShareMutationResult = NonNullable<Awaited<ReturnType<typeof createShare>>>
     export type CreateShareMutationBody = CreateShareRequest
@@ -140,14 +152,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Mint a public share link for a list (Owner).
  */
 export const useCreateShare = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShare>>, TError,CreateShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShare>>, TError,CreateShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createShare>>,
         TError,
         CreateShareMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateShareMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getCreateShareMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getListSharesUrl = (listId: string,) => {
 
@@ -177,7 +190,7 @@ export const listShares = async (listId: string, options?: Parameters<typeof api
 
 export const getListSharesQueryKey = (listId: string,) => {
     return [
-    `/api/lists/${listId}/shares`
+    'api','lists',listId,'shares'
     ] as const;
     }
 
@@ -280,7 +293,7 @@ export const deleteShare = async (listId: string,
 export const getDeleteShareMutationKey = () => ['deleteShare'] as const;
 
 export const getDeleteShareMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShare>>, TError,DeleteShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShare>>, TError,DeleteShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteShare>>, TError,DeleteShareMutationVariables, TContext> => {
 
 const mutationKey = getDeleteShareMutationKey();
@@ -299,12 +312,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  deleteShare(listId,shareId,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteShare>>, variables: DeleteShareMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type DeleteShareMutationResult = NonNullable<Awaited<ReturnType<typeof deleteShare>>>
 
@@ -313,14 +331,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /** @summary Revoke a share link (Owner). The token is rejected on its next use. */
 export const useDeleteShare = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShare>>, TError,DeleteShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShare>>, TError,DeleteShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteShare>>,
         TError,
         DeleteShareMutationVariables,
         TContext
       > => {
-      return useMutation(getDeleteShareMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getDeleteShareMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getRedeemShareUrl = () => {
 
@@ -352,7 +371,7 @@ export const redeemShare = async (redeemShareRequest: RedeemShareRequest, option
 export const getRedeemShareMutationKey = () => ['redeemShare'] as const;
 
 export const getRedeemShareMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemShare>>, TError,RedeemShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemShare>>, TError,RedeemShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof redeemShare>>, TError,RedeemShareMutationVariables, TContext> => {
 
 const mutationKey = getRedeemShareMutationKey();
@@ -371,12 +390,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  redeemShare(data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof redeemShare>>, variables: RedeemShareMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getListListsQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type RedeemShareMutationResult = NonNullable<Awaited<ReturnType<typeof redeemShare>>>
     export type RedeemShareMutationBody = RedeemShareRequest
@@ -388,12 +412,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Redeem a share link as the authenticated caller (join the list).
  */
 export const useRedeemShare = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemShare>>, TError,RedeemShareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemShare>>, TError,RedeemShareMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof redeemShare>>,
         TError,
         RedeemShareMutationVariables,
         TContext
       > => {
-      return useMutation(getRedeemShareMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getRedeemShareMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }

@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import MuiLink from '@mui/material/Link';
 import Box from '@mui/material/Box';
-import { redeemShare } from '@lupira/tasks-api/query/shares';
+import { useRedeemShare } from '@lupira/tasks-api/query/shares';
 import { login } from '@danbro96/lupira-web-session/session';
 import { ApiError } from '@danbro96/lupira-http/apiError';
 import { useSession } from '@danbro96/lupira-web-session/useSession';
 import { Centered } from '@danbro96/lupira-web-mui/Centered';
 import { SharedListView } from '../components/SharedListView';
-import { getListListsQueryKey } from '@lupira/tasks-api/query/lists';
 
 /** Entry for `/s/:token` (public). Logged out → the account-less shared view + a "sign in to join"
  *  prompt. Logged in → automatically "cash in" the link via POST /shares/redeem, then go to the list. */
@@ -18,16 +16,15 @@ export function ShareEntryScreen() {
   const { token } = useParams<{ token: string }>();
   const session = useSession();
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const fired = useRef(false);
   const [viewOnly, setViewOnly] = useState(false);
   const loggedIn = !!session.data;
 
-  const redeem = useMutation({
-    mutationFn: (t: string) => redeemShare({ token: t }),
-    onSuccess: res => {
-      qc.invalidateQueries({ queryKey: getListListsQueryKey() });
-      Promise.resolve(navigate(`/lists/${res.listId}`, { replace: true })).catch(reportError);
+  const redeem = useRedeemShare({
+    mutation: {
+      onSuccess: res => {
+        Promise.resolve(navigate(`/lists/${res.listId}`, { replace: true })).catch(reportError);
+      },
     },
   });
   const { mutate: runRedeem } = redeem;
@@ -35,7 +32,7 @@ export function ShareEntryScreen() {
   useEffect(() => {
     if (token && loggedIn && !viewOnly && !fired.current) {
       fired.current = true;
-      runRedeem(token);
+      runRedeem({ data: { token } });
     }
   }, [token, loggedIn, viewOnly, runRedeem]);
 
@@ -79,7 +76,7 @@ export function ShareEntryScreen() {
           variant="contained"
           onClick={() => {
             fired.current = true;
-            runRedeem(token);
+            runRedeem({ data: { token } });
           }}
         >
           Retry

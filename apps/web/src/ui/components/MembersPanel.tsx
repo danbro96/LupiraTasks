@@ -1,5 +1,4 @@
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -14,18 +13,8 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import {
-  removeListMember,
-  getGetListQueryKey,
-  updateListMember,
-  addListMember,
-} from '@lupira/tasks-api/query/lists';
-import {
-  deleteShare,
-  getListSharesQueryKey,
-  listShares,
-  createShare,
-} from '@lupira/tasks-api/query/shares';
+import { useAddListMember, useRemoveListMember, useUpdateListMember } from '@lupira/tasks-api/query/lists';
+import { useCreateShare, useDeleteShare, useListShares } from '@lupira/tasks-api/query/shares';
 import type { ListRole, MemberDto, ShareAccess } from '@lupira/tasks-api/models';
 
 const ROLES: ListRole[] = ['Owner', 'Editor', 'Viewer'];
@@ -41,46 +30,19 @@ interface Props {
 /** Members + share-link management for a list (member surface). Any member can add a member;
  *  role changes, removals, and share links are owner-only. */
 export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
-  const qc = useQueryClient();
-  const sharesKey = getListSharesQueryKey(listId);
-  const invalidateList = () => {
-    qc.invalidateQueries({ queryKey: getGetListQueryKey(listId) });
-  };
-  const invalidateShares = () => {
-    qc.invalidateQueries({ queryKey: sharesKey });
-  };
-
   const addForm = useForm<{ email: string; role: ListRole }>({ defaultValues: { email: '', role: 'Editor' } });
   const shareForm = useForm<{ access: ShareAccess }>({ defaultValues: { access: 'ReadWrite' } });
   const email = useWatch({ control: addForm.control, name: 'email' });
   const addRole = useWatch({ control: addForm.control, name: 'role' });
   const shareAccess = useWatch({ control: shareForm.control, name: 'access' });
 
-  const addMut = useMutation({
-    mutationFn: () => addListMember(listId, { email: email.trim(), role: addRole }),
-    onSuccess: () => {
-      addForm.resetField('email');
-      invalidateList();
-    },
-  });
-  const roleMut = useMutation({
-    mutationFn: (v: { principalId: string; role: ListRole }) => updateListMember(listId, v.principalId, { role: v.role }),
-    onSuccess: invalidateList,
-  });
-  const removeMut = useMutation({
-    mutationFn: (principalId: string) => removeListMember(listId, principalId),
-    onSuccess: invalidateList,
-  });
+  const addMut = useAddListMember({ mutation: { onSuccess: () => addForm.resetField('email') } });
+  const roleMut = useUpdateListMember();
+  const removeMut = useRemoveListMember();
 
-  const shares = useQuery({ queryKey: sharesKey, queryFn: () => listShares(listId), enabled: isOwner });
-  const createShareMut = useMutation({
-    mutationFn: () => createShare(listId, { access: shareAccess }),
-    onSuccess: invalidateShares,
-  });
-  const revokeShareMut = useMutation({
-    mutationFn: (shareId: string) => deleteShare(listId, shareId),
-    onSuccess: invalidateShares,
-  });
+  const shares = useListShares(listId, { query: { enabled: isOwner } });
+  const createShareMut = useCreateShare();
+  const revokeShareMut = useDeleteShare();
 
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={onClose} aria-labelledby="members-panel-title">
@@ -103,7 +65,7 @@ export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
                   label={`Role for ${name}`}
                   value={m.role}
                   sx={{ minWidth: 140 }}
-                  onChange={e => roleMut.mutate({ principalId: m.principalId, role: e.target.value as ListRole })}
+                  onChange={e => roleMut.mutate({ listId, principalId: m.principalId, data: { role: e.target.value as ListRole } })}
                 >
                   {ROLES.map(r => (
                     <MenuItem key={r} value={r}>
@@ -115,7 +77,7 @@ export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
                 <Chip variant="outlined" label={m.role} />
               )}
               {isOwner ? (
-                <IconButton aria-label={`Remove ${name}`} onClick={() => removeMut.mutate(m.principalId)}>
+                <IconButton aria-label={`Remove ${name}`} onClick={() => removeMut.mutate({ listId, principalId: m.principalId })}>
                   <DeleteOutlineIcon />
                 </IconButton>
               ) : null}
@@ -128,7 +90,7 @@ export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
           sx={{ display: 'flex', gap: 1, p: '12px 16px' }}
           onSubmit={e => {
             addForm.handleSubmit(v => {
-              if (v.email.trim()) addMut.mutate();
+              if (v.email.trim()) addMut.mutate({ listId, data: { email: v.email.trim(), role: addRole } });
             })(e).catch(reportError);
           }}
         >
@@ -192,7 +154,7 @@ export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
                   }}>
                     Copy
                   </MuiLink>
-                  <IconButton aria-label="Revoke link" onClick={() => revokeShareMut.mutate(s.shareId)}>
+                  <IconButton aria-label="Revoke link" onClick={() => revokeShareMut.mutate({ listId, shareId: s.shareId })}>
                     <DeleteOutlineIcon />
                   </IconButton>
                 </Box>
@@ -219,7 +181,7 @@ export function MembersPanel({ listId, members, isOwner, onClose }: Props) {
                   </TextField>
                 )}
               />
-              <Button variant="contained" disabled={createShareMut.isPending} onClick={() => createShareMut.mutate()}>
+              <Button variant="contained" disabled={createShareMut.isPending} onClick={() => createShareMut.mutate({ listId, data: { access: shareAccess } })}>
                 Create link
               </Button>
             </Box>

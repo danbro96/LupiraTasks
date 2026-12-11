@@ -29,7 +29,7 @@ import type {
   SyncResponse
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -93,7 +93,7 @@ export const syncList = async (listId: string,
 export const getSyncListQueryKey = (listId: string,
     params?: SyncListParams,) => {
     return [
-    `/api/lists/${listId}/sync`, ...(params ? [params] : [])
+    'api','lists',listId,'sync', ...(params ? [params] : [])
     ] as const;
     }
 
@@ -230,7 +230,7 @@ export const syncItems = async (params?: SyncItemsParams, options?: Parameters<t
 
 export const getSyncItemsQueryKey = (params?: SyncItemsParams,) => {
     return [
-    `/api/sync/items`, ...(params ? [params] : [])
+    'api','sync','items', ...(params ? [params] : [])
     ] as const;
     }
 
@@ -350,7 +350,7 @@ export const syncLists = async (params?: SyncListsParams, options?: Parameters<t
 
 export const getSyncListsQueryKey = (params?: SyncListsParams,) => {
     return [
-    `/api/sync/lists`, ...(params ? [params] : [])
+    'api','sync','lists', ...(params ? [params] : [])
     ] as const;
     }
 

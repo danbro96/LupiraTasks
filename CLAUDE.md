@@ -15,6 +15,7 @@
 
 ## Proxy specifics
 - `exposed.json` (`Lupira.Bff.Proxy` shape) groups: `operations` → Default policy, `guest` → the share surface (`Guest` policy, `credential: none`, `pathMap`).
+- **Web invalidation is config.** `packages/api/orval.config.ts` builds the clients with `queryClient`/`fetchClient` and `resourceInvalidation(extra, 2)`: a generated mutation refreshes its own `/api/<resource>` tree (keys are split path segments); redeeming a share also refreshes the lists. Call sites pass no `onSuccess` for it. Optimistic item and list-order mutations stay hand-written (`onMutate`/`onSettled`) over plain fetchers. Generated invalidation does not await the refetch.
 - Published paths carry `/api`; `API_BASE_URL` is empty and presets are bare BFF origins. **Never invalidate on a hand-written path key**; use the generated `get*QueryKey`, or a prefix change silently stops invalidating.
 - **Tags are not rewritten** (Cal's merger retags per cluster): `Shared` is the share surface `apps/web` splits its two generated clients on.
 - No wildcard route at all: Tasks proxies no file subtree.

@@ -5,14 +5,17 @@
  * OpenAPI spec version: v1
  */
 import {
+  matchQuery,
   useMutation,
-  useQuery
+  useQuery,
+  useQueryClient
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
   MutationFunction,
+  MutationFunctionContext,
   QueryClient,
   QueryFunction,
   QueryKey,
@@ -34,7 +37,11 @@ import type {
   UpdateItemRequest
 } from '../../models';
 
-import { apiRequest } from '../../../transport';
+import {
+  getListListsQueryKey
+} from '../lists/lists';
+
+import { apiRequest } from '@danbro96/lupira-http/transport';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -115,7 +122,7 @@ export const listListItems = async (listId: string,
 export const getListListItemsQueryKey = (listId: string,
     params?: ListListItemsParams,) => {
     return [
-    `/api/lists/${listId}/items`, ...(params ? [params] : [])
+    'api','lists',listId,'items', ...(params ? [params] : [])
     ] as const;
     }
 
@@ -235,7 +242,7 @@ export const createListItem = async (listId: string,
 export const getCreateListItemMutationKey = () => ['createListItem'] as const;
 
 export const getCreateListItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListItem>>, TError,CreateListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListItem>>, TError,CreateListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createListItem>>, TError,CreateListItemMutationVariables, TContext> => {
 
 const mutationKey = getCreateListItemMutationKey();
@@ -254,12 +261,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  createListItem(listId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof createListItem>>, variables: CreateListItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type CreateListItemMutationResult = NonNullable<Awaited<ReturnType<typeof createListItem>>>
     export type CreateListItemMutationBody = CreateItemRequest
@@ -271,14 +283,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Add an item (Editor+).
  */
 export const useCreateListItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListItem>>, TError,CreateListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListItem>>, TError,CreateListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createListItem>>,
         TError,
         CreateListItemMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateListItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getCreateListItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getUpdateListItemUrl = (listId: string,
     itemId: string,) => {
@@ -313,7 +326,7 @@ export const updateListItem = async (listId: string,
 export const getUpdateListItemMutationKey = () => ['updateListItem'] as const;
 
 export const getUpdateListItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListItem>>, TError,UpdateListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListItem>>, TError,UpdateListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateListItem>>, TError,UpdateListItemMutationVariables, TContext> => {
 
 const mutationKey = getUpdateListItemMutationKey();
@@ -332,12 +345,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  updateListItem(listId,itemId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof updateListItem>>, variables: UpdateListItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type UpdateListItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateListItem>>>
     export type UpdateListItemMutationBody = UpdateItemRequest
@@ -349,14 +367,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Edit item fields (Editor+).
  */
 export const useUpdateListItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListItem>>, TError,UpdateListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListItem>>, TError,UpdateListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateListItem>>,
         TError,
         UpdateListItemMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateListItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getUpdateListItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getDeleteListItemUrl = (listId: string,
     itemId: string,
@@ -399,7 +418,7 @@ export const deleteListItem = async (listId: string,
 export const getDeleteListItemMutationKey = () => ['deleteListItem'] as const;
 
 export const getDeleteListItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListItem>>, TError,DeleteListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListItem>>, TError,DeleteListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteListItem>>, TError,DeleteListItemMutationVariables, TContext> => {
 
 const mutationKey = getDeleteListItemMutationKey();
@@ -418,12 +437,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  deleteListItem(listId,itemId,params,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteListItem>>, variables: DeleteListItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type DeleteListItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteListItem>>>
 
@@ -435,14 +459,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Delete an item (Editor+). Tombstone.
  */
 export const useDeleteListItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListItem>>, TError,DeleteListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListItem>>, TError,DeleteListItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteListItem>>,
         TError,
         DeleteListItemMutationVariables,
         TContext
       > => {
-      return useMutation(getDeleteListItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getDeleteListItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getCompleteItemUrl = (listId: string,
     itemId: string,) => {
@@ -476,7 +501,7 @@ export const completeItem = async (listId: string,
 export const getCompleteItemMutationKey = () => ['completeItem'] as const;
 
 export const getCompleteItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeItem>>, TError,CompleteItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeItem>>, TError,CompleteItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof completeItem>>, TError,CompleteItemMutationVariables, TContext> => {
 
 const mutationKey = getCompleteItemMutationKey();
@@ -495,12 +520,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  completeItem(listId,itemId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof completeItem>>, variables: CompleteItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type CompleteItemMutationResult = NonNullable<Awaited<ReturnType<typeof completeItem>>>
     export type CompleteItemMutationBody = null | ItemTimestampRequest | undefined
@@ -509,14 +539,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /** @summary Mark an item complete (Editor+). */
 export const useCompleteItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeItem>>, TError,CompleteItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeItem>>, TError,CompleteItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof completeItem>>,
         TError,
         CompleteItemMutationVariables,
         TContext
       > => {
-      return useMutation(getCompleteItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getCompleteItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getMoveItemUrl = (listId: string,
     itemId: string,) => {
@@ -551,7 +582,7 @@ export const moveItem = async (listId: string,
 export const getMoveItemMutationKey = () => ['moveItem'] as const;
 
 export const getMoveItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveItem>>, TError,MoveItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveItem>>, TError,MoveItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof moveItem>>, TError,MoveItemMutationVariables, TContext> => {
 
 const mutationKey = getMoveItemMutationKey();
@@ -570,12 +601,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  moveItem(listId,itemId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof moveItem>>, variables: MoveItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type MoveItemMutationResult = NonNullable<Awaited<ReturnType<typeof moveItem>>>
     export type MoveItemMutationBody = MoveItemRequest
@@ -587,14 +623,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Reparent / reorder an item (Editor+).
  */
 export const useMoveItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveItem>>, TError,MoveItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveItem>>, TError,MoveItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moveItem>>,
         TError,
         MoveItemMutationVariables,
         TContext
       > => {
-      return useMutation(getMoveItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getMoveItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
     export const getReopenItemUrl = (listId: string,
     itemId: string,) => {
@@ -628,7 +665,7 @@ export const reopenItem = async (listId: string,
 export const getReopenItemMutationKey = () => ['reopenItem'] as const;
 
 export const getReopenItemMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenItem>>, TError,ReopenItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenItem>>, TError,ReopenItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof reopenItem>>, TError,ReopenItemMutationVariables, TContext> => {
 
 const mutationKey = getReopenItemMutationKey();
@@ -647,12 +684,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  reopenItem(listId,itemId,data,requestOptions)
         }
 
+  const onSuccess = (data: Awaited<ReturnType<typeof reopenItem>>, variables: ReopenItemMutationVariables, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ predicate: (query) => [getListListsQueryKey(), ['api','lists'], ['api','lists'], ['api','lists'], ['api','lists']].some((queryKey) => matchQuery({ queryKey }, query)) });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
 
 
 
 
-
-  return  { mutationFn, ...mutationOptions }}
+  return  { ...mutationOptions, mutationFn, onSuccess }}
 
     export type ReopenItemMutationResult = NonNullable<Awaited<ReturnType<typeof reopenItem>>>
     export type ReopenItemMutationBody = null | ItemTimestampRequest | undefined
@@ -661,12 +703,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /** @summary Reopen a completed item (Editor+). */
 export const useReopenItem = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenItem>>, TError,ReopenItemMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenItem>>, TError,ReopenItemMutationVariables, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof reopenItem>>,
         TError,
         ReopenItemMutationVariables,
         TContext
       > => {
-      return useMutation(getReopenItemMutationOptions(options), queryClient);
+      const backupQueryClient = useQueryClient();
+      return useMutation(getReopenItemMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
