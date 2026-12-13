@@ -15,7 +15,7 @@
   `data/queries/*`, invalidated by the engine's `onChange` (outbox badges also on queue-count changes); the
   directory and share links are `onlineQuery` under the persisted `tasks` root. Remote flash = ids from
   `onChange` events with origin `pull` (`sync/remoteChanges.ts`). Triggers: `state/syncTriggers.ts`
-  (foreground, reconnect, sign-in, background task); an open list also polls `engine.sync()`.
+  (foreground, reconnect, sign-in, background task); an open list follows its list stream (`ui/hooks/useListLive`) and syncs after a change, polling only while the stream is down.
 - **Layering** (downward-only, `eslint-plugin-boundaries`): `domain → data → sync → state → ui`, with
   `config/` as a leaf. `@danbro96/lupira-*` imports are allowed per layer: tokens everywhere, http (domain:
   `apiError` only), feedback, the debug `log`, `oidc` and `sqlite` from data up, the sync engine and query
