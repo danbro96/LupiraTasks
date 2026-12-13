@@ -26,7 +26,7 @@ import { useItems, useRemoteChanges } from '../../state/items';
 import { useOpStatus } from '../../state/outbox';
 import { syncNow } from '../../state/syncStatus';
 import * as commands from '../../state/commands';
-import { useListPolling } from '../hooks/useListPolling';
+import { useListLive } from '../hooks/useListLive';
 import { useMyRole, canEditWithRole } from '../hooks/useMyRole';
 import { ROW_SPACING_PAD, TEXT_SIZE_SCALE, usePrefs } from '../../state/prefs-store';
 import { collapseDescendants, descendantIds, rowsForMode, siblingReorder, topSortOrder } from '@lupira/tasks-domain/itemTree';
@@ -221,7 +221,7 @@ export function ListDetailScreen() {
     detach(syncNow().then(() => setPulled(true)), 'list:pull');
   });
 
-  useListPolling(listId);
+  useListLive(listId);
 
   // Each batch owns its expiry timer — a change arriving mid-flash must not cancel the previous
   // batch's cleanup and leave those rows highlighted for good.

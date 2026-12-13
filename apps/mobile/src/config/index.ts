@@ -29,9 +29,12 @@ export const DEFAULT_AUTH_MODE: AuthMode =
   (process.env.EXPO_PUBLIC_AUTH_MODE as AuthMode | undefined)
   ?? (process.env.EXPO_PUBLIC_API_URL ? 'dev' : 'oidc');
 
-// How often an open list re-pulls from the server while its screen is focused and the app is
-// foregrounded, so another member's edits appear without a manual pull-to-refresh. 0 disables it.
+// How often an open list re-pulls from the server while its screen is focused, the app is
+// foregrounded and its list stream is down, so another member's edits appear without a manual
+// pull-to-refresh. 0 disables it.
 export const LIST_POLL_MS = 5_000;
+
+export const LIST_SYNC_SETTLE_MS = 6_000;
 
 // Human-readable app version, shown on the Settings screen.
 
