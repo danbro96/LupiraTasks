@@ -22,6 +22,7 @@
       "GET /lists/{listId}",
       "PATCH /lists/{listId}",
       "POST /lists/{listId}/archive",
+      "GET /lists/{listId}/events",
       "GET /lists/{listId}/items",
       "POST /lists/{listId}/items",
       "DELETE /lists/{listId}/items/{itemId}",
@@ -48,6 +49,7 @@
   "guest": {
     "tasks-api": [
       "GET /shared/{token}",
+      "GET /shared/{token}/events",
       "POST /shared/{token}/items",
       "DELETE /shared/{token}/items/{itemId}",
       "PATCH /shared/{token}/items/{itemId}",

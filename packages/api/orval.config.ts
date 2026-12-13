@@ -10,7 +10,13 @@ import { fetchClient, queryClient, resourceInvalidation } from '@danbro96/lupira
 // own list tree (`/api/lists`); redeeming a share link adds a list.
 const input = '../../openapi/LupiraTasksBff.json';
 const schemas = './src/generated/models';
-const exceptShared: InputFiltersOptions = { mode: 'exclude', tags: ['Shared'] };
+const streams = ['StreamListEvents', 'StreamSharedListEvents'];
+const exceptShared: InputFiltersOptions = { mode: 'exclude', tags: ['Shared'], operationIds: streams, includeUnreferencedSchemas: true };
+const sharedOnly: InputFiltersOptions = {
+  tags: ['Shared'],
+  operationIds: [new RegExp(`^(?!(${streams.join('|')})$)`)],
+  includeUnreferencedSchemas: true,
+};
 
 export default defineConfig({
   query: queryClient({
@@ -23,7 +29,7 @@ export default defineConfig({
   }),
   shared: queryClient({
     input,
-    filters: { tags: ['Shared'] },
+    filters: sharedOnly,
     target: './src/generated/shared/client.ts',
     schemas,
     clean: false,
