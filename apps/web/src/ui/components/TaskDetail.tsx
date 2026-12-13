@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -22,6 +22,7 @@ import {
   dueNextWeekend,
   formatDue,
   NO_DUE,
+  sameDue,
   toDateInputValue,
   toTimeInputValue,
   type Due,
@@ -78,17 +79,27 @@ export function TaskDetail({ item, list, items, canEdit, actions, members, onClo
   const due = formatDue(item);
   const dueDate = toDateInputValue(item);
   const dueTime = toTimeInputValue(item);
+  const draftSource = `${dueDate} ${dueTime}`;
   const [dateDraft, setDateDraft] = useState(dueDate);
-  const [draftedFrom, setDraftedFrom] = useState(dueDate);
-  if (draftedFrom !== dueDate) {
-    setDraftedFrom(dueDate);
+  const [timeDraft, setTimeDraft] = useState(dueTime);
+  const [draftedFrom, setDraftedFrom] = useState(draftSource);
+  if (draftedFrom !== draftSource) {
+    setDraftedFrom(draftSource);
     setDateDraft(dueDate);
+    setTimeDraft(dueTime);
   }
   const itemTagIds = new Set(item.tags);
 
   function commitDue(date: string, time: string) {
     const next = dueFromInputs(date, time);
-    if (next) actions.setDue(item.id, next);
+    if (!next || sameDue(next, item)) return;
+    actions.setDue(item.id, next);
+  }
+  function blurOnEnter(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      (e.target as HTMLInputElement).blur();
+    }
   }
   function commitTitle() {
     const t = oneLine(getValues('title')).trim();
@@ -144,12 +155,7 @@ export function TaskDetail({ item, list, items, canEdit, actions, members, onClo
                   field.onBlur();
                   commitTitle();
                 }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    (e.target as HTMLInputElement).blur();
-                  }
-                }}
+                onKeyDown={blurOnEnter}
               />
             )}
           />
@@ -189,19 +195,20 @@ export function TaskDetail({ item, list, items, canEdit, actions, members, onClo
                   value={dateDraft}
                   sx={{ flex: 2 }}
                   slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={e => {
-                    setDateDraft(e.target.value);
-                    commitDue(e.target.value, dueTime);
-                  }}
+                  onChange={e => setDateDraft(e.target.value)}
+                  onBlur={() => commitDue(dateDraft, timeDraft)}
+                  onKeyDown={blurOnEnter}
                 />
                 <TextField
                   type="time"
                   label="Time (optional)"
-                  value={dueTime}
-                  disabled={!dueDate}
+                  value={timeDraft}
+                  disabled={!dateDraft}
                   sx={{ flex: 1 }}
                   slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={e => commitDue(dueDate, e.target.value)}
+                  onChange={e => setTimeDraft(e.target.value)}
+                  onBlur={() => commitDue(dateDraft, timeDraft)}
+                  onKeyDown={blurOnEnter}
                 />
               </Box>
             </Box>

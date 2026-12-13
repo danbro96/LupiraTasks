@@ -10,6 +10,7 @@ import {
   dueNextWeekend,
   dueOnDay,
   formatDue,
+  sameDue,
   toDateInputValue,
   toTimeInputValue,
   withDay,
@@ -117,6 +118,26 @@ describe('dueDate', () => {
     expect(dueFromInputs('2026-06-18', '', zone)).toEqual({ dueOn: '2026-06-18', dueAt: null });
     expect(dueFromInputs('', '07:05', zone)).toEqual(NO_DUE);
     expect(dueFromInputs('0202-06-18', '', zone)).toBeNull();
+  });
+
+  it('sameDue matches the same day or the same instant', () => {
+    expect(sameDue({ dueOn: '2026-06-18', dueAt: null }, { dueOn: '2026-06-18' })).toBe(true);
+    expect(sameDue({ dueOn: '2026-06-18' }, { dueOn: '2026-06-19' })).toBe(false);
+    expect(sameDue(timed('2026-06-18', 14, 30), { dueAt: '2026-06-18T14:30:00+02:00' })).toBe(true);
+    expect(sameDue(timed('2026-06-18', 14, 30), timed('2026-06-18', 14, 31))).toBe(false);
+  });
+
+  it('sameDue treats no due as equal only to no due', () => {
+    expect(sameDue(NO_DUE, null)).toBe(true);
+    expect(sameDue(undefined, {})).toBe(true);
+    expect(sameDue(NO_DUE, { dueOn: '2026-06-18' })).toBe(false);
+    expect(sameDue(timed('2026-06-18', 0, 0), NO_DUE)).toBe(false);
+  });
+
+  it('sameDue never matches a whole-day due with a timed one, nor an unreadable due', () => {
+    expect(sameDue({ dueOn: '2026-06-18' }, timed('2026-06-18', 0, 0))).toBe(false);
+    expect(sameDue({ dueOn: '2026-02-30' }, { dueOn: '2026-02-30' })).toBe(false);
+    expect(sameDue({ dueAt: 'not-a-date' }, { dueAt: 'not-a-date' })).toBe(false);
   });
 
   it('input values are empty for a missing or unparseable due', () => {

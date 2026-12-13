@@ -83,6 +83,21 @@ export function withDay(due: DueFields | null | undefined, day: Temporal.PlainDa
   return dueAtTime(day, time.hour, time.minute, zone);
 }
 
+/** Whether two dues fall on the same day or instant; a whole-day due never equals a timed one, and no due equals none. */
+export function sameDue(a: DueFields | null | undefined, b: DueFields | null | undefined): boolean {
+  if (a?.dueOn || b?.dueOn) {
+    const x = a?.dueOn ? readDay(a.dueOn) : null;
+    const y = b?.dueOn ? readDay(b.dueOn) : null;
+    return x != null && y != null && x.equals(y);
+  }
+  if (a?.dueAt || b?.dueAt) {
+    const x = a?.dueAt ? instantOf(a.dueAt) : null;
+    const y = b?.dueAt ? instantOf(b.dueAt) : null;
+    return x != null && y != null && x.equals(y);
+  }
+  return true;
+}
+
 /** A due from `<input type="date">` and `<input type="time">` values: no date is no due, no time a whole day.
  *  Null while the date is unreadable, as when a year is still being typed. */
 export function dueFromInputs(date: string, time: string, zone?: string): Due | null {
