@@ -215,9 +215,7 @@ export function TaskDetailScreen() {
       DateTimePickerAndroid.open({
         value,
         mode,
-        onChange: (e, d) => {
-          if (e.type === 'set' && d) pick(mode, d);
-        },
+        onValueChange: (_, d) => pick(mode, d),
       });
     } else {
       setIosPicker({ mode, value });
@@ -402,7 +400,7 @@ export function TaskDetailScreen() {
                 value={iosPicker.value}
                 mode={iosPicker.mode}
                 display={iosPicker.mode === 'date' ? 'inline' : 'spinner'}
-                onChange={(_e, d) => d && setIosPicker({ ...iosPicker, value: d })}
+                onValueChange={(_e, d) => setIosPicker({ ...iosPicker, value: d })}
               />
             ) : null}
             <Button
