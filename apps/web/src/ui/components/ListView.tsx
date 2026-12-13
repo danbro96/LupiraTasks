@@ -36,11 +36,12 @@ interface Props {
   headerExtra?: ReactNode;
   /** Edits that arrived from someone else, to announce on the affected rows. */
   changes: RemoteChanges;
+  live: boolean;
 }
 
 /** Presentational list + tasks, shared by the share and member surfaces. Owns view-only UI state
  *  (expanded set, completed-display mode, open task) — none persisted. Fetching lives in the hooks. */
-export function ListView({ list, items, canEdit, tagsById, actions, members, headerExtra, changes }: Props) {
+export function ListView({ list, items, canEdit, tagsById, actions, members, headerExtra, changes, live }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<CompletedMode>('inline');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function ListView({ list, items, canEdit, tagsById, actions, members, hea
   // the COMPLETED section, at the instant it changes.
   const heldCompleted = new Set([...flashes.values()].filter(c => c.kind === 'completed').map(c => c.itemId));
 
-  const pollPaused = useListPollPaused();
+  const pollPaused = useListPollPaused() && !live;
   const isShopping = list.kind === 'Shopping';
   const simplePriority = list.simplePriority !== false; // default (undefined) = simple star mode
   const selected = selectedId ? (items.find(i => i.id === selectedId) ?? null) : null;

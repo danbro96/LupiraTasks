@@ -9,7 +9,7 @@ import { ListView } from './ListView';
  *  Owns only the share-specific loading / invalid-link / error copy; the list UI lives in ListView. */
 export function SharedListView({ token }: { token: string }) {
   const guest = useGuestSession(token);
-  const { query, list, items, canEdit, tagsById, actions, changes } = useSharedList(token, guest.isSuccess);
+  const { query, list, items, canEdit, tagsById, actions, changes, live } = useSharedList(token, guest.isSuccess);
 
   if (guest.isPending || query.isLoading) return <Centered title="Loading…" />;
 
@@ -39,6 +39,6 @@ export function SharedListView({ token }: { token: string }) {
   }
 
   return (
-    <ListView list={list} items={items} canEdit={canEdit} tagsById={tagsById} actions={actions} changes={changes} />
+    <ListView list={list} items={items} canEdit={canEdit} tagsById={tagsById} actions={actions} changes={changes} live={live} />
   );
 }

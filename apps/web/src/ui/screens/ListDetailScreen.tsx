@@ -69,6 +69,7 @@ function ListDetail({ listId }: { listId: string }) {
         actions={c.actions}
         members={c.members}
         changes={c.changes}
+        live={c.live}
         headerExtra={
           <MuiLink component="button" type="button" onClick={() => setPanelOpen(true)}>
             Members &amp; sharing

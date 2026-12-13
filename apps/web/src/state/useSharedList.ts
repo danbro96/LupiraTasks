@@ -21,6 +21,7 @@ import type { Due } from '@lupira/tasks-domain/dueDate';
 import { newId } from '@lupira/tasks-domain/ids';
 import { descendantIds, nextChildSortOrder, topSortOrder } from '@lupira/tasks-domain/itemTree';
 import { useRemoteChanges } from './useRemoteChanges';
+import { useListEvents } from './useListEvents';
 import { useListPollInterval } from './usePollInterval';
 
 // React Query wrapper around the shared-link surface, served from the guest cookie; every mutation
@@ -38,7 +39,12 @@ export function useSharedList(token: string, enabled: boolean) {
   const qc = useQueryClient();
 
   const { changes, absorb, emit } = useRemoteChanges<SharedItemDto>(token);
-  const refetchInterval = useListPollInterval();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: key });
+  };
+  const stream = useListEvents(enabled ? '/api/share/events' : null, refresh, refresh);
+  const pollInterval = useListPollInterval();
+  const refetchInterval = stream === 'live' ? false : pollInterval;
 
   // Hand-rolled rather than the generated hook so `emit` can sit in queryFn: only a network result
   // may announce a change, and setQueryData never runs queryFn.
@@ -200,7 +206,7 @@ export function useSharedList(token: string, enabled: boolean) {
     },
   };
 
-  return { query, list, items, canEdit, tagsById, actions, changes };
+  return { query, list, items, canEdit, tagsById, actions, changes, live: stream === 'live' };
 }
 
 export type SharedListController = ReturnType<typeof useSharedList>;

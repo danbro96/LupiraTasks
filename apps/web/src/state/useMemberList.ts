@@ -18,6 +18,7 @@ import type { Due } from '@lupira/tasks-domain/dueDate';
 import { newId } from '@lupira/tasks-domain/ids';
 import { descendantIds, nextChildSortOrder, topSortOrder } from '@lupira/tasks-domain/itemTree';
 import { useRemoteChanges } from './useRemoteChanges';
+import { useListEvents } from './useListEvents';
 import { useListPollInterval } from './usePollInterval';
 
 // Member-surface controller — the authenticated analogue of useSharedList. Same return shape
@@ -39,11 +40,18 @@ export function useMemberList(listId: string) {
     !(err instanceof ApiError && TERMINAL.has(err.status)) && count < 2;
 
   const { changes, absorb, emit } = useRemoteChanges<ItemDto>(listId);
-  const refetchInterval = useListPollInterval();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: itemsKey });
+    qc.invalidateQueries({ queryKey: getGetListQueryKey(listId) });
+  };
+  const stream = useListEvents(`/api/lists/${listId}/events`, refresh, refresh);
+  const pollInterval = useListPollInterval();
+  const refetchInterval = stream === 'live' ? false : pollInterval;
 
-  // Polled so another member's edits appear without a manual refresh. refetchIntervalInBackground is
-  // left at its default (false) so a hidden tab stops polling. Meta is polled too: a remote rename /
-  // recolor / tag / member change matters, and `members` is what puts a name on the notice.
+  // Refetched on each list stream change, and polled while the stream is down, so another member's
+  // edits appear without a manual refresh. refetchIntervalInBackground is left at its default (false)
+  // so a hidden tab stops polling. Meta is refetched too: a remote rename / recolor / tag / member
+  // change matters, and `members` is what puts a name on the notice.
   const metaQuery = useGetList<ListDto, ApiError>(listId, { query: { retry, refetchInterval } });
   // Hand-rolled rather than the generated hook so `emit` can sit in queryFn: only a network result may
   // announce a change, and setQueryData never runs queryFn.
@@ -233,5 +241,5 @@ export function useMemberList(listId: string) {
     },
   };
 
-  return { query, list, items, canEdit, tagsById, members, actions, changes };
+  return { query, list, items, canEdit, tagsById, members, actions, changes, live: stream === 'live' };
 }
