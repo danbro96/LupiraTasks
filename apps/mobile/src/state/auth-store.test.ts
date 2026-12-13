@@ -13,10 +13,7 @@ vi.mock('expo-secure-store', () => ({
 }));
 vi.mock('react-native', () => ({ AppState: {} }));
 vi.mock('expo-auth-session', () => ({}));
-vi.mock('expo-crypto', () => ({
-  digestStringAsync: vi.fn().mockResolvedValue('hashed-id'),
-  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
-}));
+vi.mock('@danbro96/lupira-expo-diagnostics/sentryUser', () => ({ setSentryUser: vi.fn(async () => undefined) }));
 vi.mock('@sentry/react-native', () => ({ setUser: vi.fn(), captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock('@danbro96/lupira-expo-feedback/toast', () => ({ toast: vi.fn() }));
 vi.mock('@danbro96/lupira-expo-diagnostics/log', () => ({ logDebug: vi.fn(), detach: vi.fn() }));

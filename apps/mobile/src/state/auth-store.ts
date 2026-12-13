@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
-import * as Crypto from 'expo-crypto';
 import * as Sentry from '@sentry/react-native';
 import { createAuthStore, toAuthPort } from '@danbro96/lupira-expo-oidc/authStore';
 import { toast } from '@danbro96/lupira-expo-feedback/toast';
 import { detach, logDebug } from '@danbro96/lupira-expo-diagnostics/log';
+import { setSentryUser } from '@danbro96/lupira-expo-diagnostics/sentryUser';
 import { DEFAULT_API_URL, DEFAULT_AUTH_MODE } from '../config';
 import { setAuthPort } from '../data/api/authProvider';
 import { oidc } from '../data/auth/oidc';
@@ -55,19 +55,6 @@ export const useAuth = createAuthStore<Profile>({
     },
   }),
 });
-
-/** A pseudonymous Sentry identity: a SHA-256 of the email, never the email itself (sendDefaultPii is off). */
-async function setSentryUser(email: string | null): Promise<void> {
-  if (!email) {
-    Sentry.setUser(null);
-    return;
-  }
-  try {
-    Sentry.setUser({ id: await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, email) });
-  } catch {
-    // Leave the identity unset rather than risk leaking the email.
-  }
-}
 
 useAuth.subscribe((s, prev) => {
   if (s.user?.sub !== prev.user?.sub) detach(setSentryUser(s.user?.sub ?? null), 'sentry:user');

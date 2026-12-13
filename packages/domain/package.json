@@ -18,7 +18,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@danbro96/lupira-config-eslint": "0.5.0",
+    "@danbro96/lupira-config-eslint": "0.5.1",
     "@danbro96/lupira-config-ts": "0.2.0"
   }
 }
