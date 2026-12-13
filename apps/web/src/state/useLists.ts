@@ -11,7 +11,7 @@ import { planListReorder, sortActiveLists, sortArchivedLists } from '@lupira/tas
 
 const TERMINAL = new Set([400, 401, 403, 404]); // not worth retrying
 
-/** The caller's lists (GET /lists) + create and reorder mutations. The landing screen's data source. Create sends a client-minted `newId()` as the API's idempotency key.
+/** The caller's lists (GET /lists) + create and reorder mutations. The landing screen's data source. The caller mints create's `id` with `newId()`, the API's idempotency key.
  *  `lists` comes back in display order: the caller's own drag order, then never-dragged by name
  *  (archived: most recently archived first). */
 export function useLists(archived = false) {
@@ -47,7 +47,7 @@ export function useLists(archived = false) {
         prev?.map(l => (keys.has(l.id) ? { ...l, sortOrder: keys.get(l.id)! } : l)));
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: getListListsQueryKey() });
+      qc.invalidateQueries({ queryKey: key, exact: true });
     },
   });
 
