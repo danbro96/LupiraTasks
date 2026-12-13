@@ -63,7 +63,7 @@ describe('dueDate', () => {
   });
 
   it('shows the time beside the day for a timed due', () => {
-    const time = new Date('2026-06-11T09:05:00+02:00').toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: zone });
+    const time = at('2026-06-11T09:05:00+02:00').toLocaleString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: zone });
     expect(formatDue(timed('2026-06-11', 9, 5), clock)?.label).toBe(`Tomorrow ${time}`);
   });
 
