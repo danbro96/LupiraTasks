@@ -32,6 +32,6 @@
     }
   },
   "dependencies": {
-    "@danbro96/lupira-http": "0.3.1"
+    "@danbro96/lupira-http": "0.3.2"
   }
 }
