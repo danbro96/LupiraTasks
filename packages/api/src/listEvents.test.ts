@@ -156,6 +156,7 @@ describe('watchList', () => {
     s.send('heartbeat');
     await settle();
 
+    s.send('changed');
     w.stop();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(w.log).toEqual(['live', 'changed']);

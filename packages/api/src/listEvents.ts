@@ -61,6 +61,7 @@ async function connect(
       return res.status === 404 ? 'ended' : 'failed';
     }
     for await (const frame of readSse(res.body, attempt.signal)) {
+      if (attempt.signal.aborted) break;
       clearTimeout(silence);
       silence = setTimeout(abort, SILENCE_MS);
       const event = JSON.parse(frame.data) as ListStreamEvent;
