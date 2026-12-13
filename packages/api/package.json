@@ -19,6 +19,7 @@
   },
   "exports": {
     "./models": "./src/generated/models/index.ts",
+    "./listEvents": "./src/listEvents.ts",
     "./query/*": "./src/generated/query/*/*.ts",
     "./shared/*": "./src/generated/shared/*/*.ts",
     "./fetch/*": "./src/generated/fetch/*/*.ts"
